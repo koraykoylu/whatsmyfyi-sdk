@@ -6,18 +6,20 @@
 
 Official TypeScript SDK for the [whatsmy.fyi](https://whatsmy.fyi) IP API.
 
-Get your public IP with **zero config** — no API key, no signup. Add a free key
-when you need geolocation, ASN, and timezone data.
+Get your public IP, geolocation, ASN, and timezone data in one typed call.
+You need an API key, and it's free: [sign up](https://whatsmy.fyi/signup) and
+you get 10,000 requests/day.
 
 ```typescript
 import { WhatsMyFyi } from '@whatsmyfyi/sdk'
 
-// No API key needed for the bare IP
-const client = new WhatsMyFyi()
+const client = new WhatsMyFyi({ apiKey: 'wmf_your_key' })
 const ip = await client.ip.address()  // "203.0.113.42"
 ```
 
-That's the whole setup. No account required for the line above.
+> **Upgrading from 0.2.x?** Keyless mode is gone. `address()` without an API key
+> now throws `missing_api_key`, because the keyless `/ip` endpoint it used has
+> been retired. Pass a free key and the rest of your code stays the same.
 
 ## Installation
 
@@ -28,10 +30,10 @@ npm install @whatsmyfyi/sdk
 Works in Node.js (≥18), Deno, Bun, Cloudflare Workers, and the browser.
 Zero dependencies — it's a thin, typed wrapper around `fetch`.
 
-## With an API key — free geolocation
+## Usage
 
-A [free API key](https://whatsmy.fyi/signup) (10,000 requests/day) unlocks the
-full response: city, country, coordinates, timezone, ASN, ISP, currency, and more.
+`lookup()` returns the full response: city, country, coordinates, timezone, ASN,
+ISP, currency, and more. The other methods return just the part you need.
 
 ```typescript
 const client = new WhatsMyFyi({ apiKey: 'wmf_your_key' })
@@ -45,6 +47,7 @@ data.asn       // 13335
 data.timezone  // "Europe/Amsterdam"
 
 // Or just the part you need
+const ip       = await client.ip.address()   // "203.0.113.42"
 const location = await client.ip.location()  // { city, country, countryCode, lat, lng }
 const org      = await client.ip.org()       // { asn, name }
 ```
@@ -60,12 +63,15 @@ try {
   const data = await client.ip.lookup()
 } catch (err) {
   if (err instanceof WhatsMyFyiError) {
-    err.code    // "rate_limit_exceeded", "invalid_api_key", ...
+    err.code    // "missing_api_key", "invalid_api_key", "rate_limit_exceeded", ...
     err.status  // HTTP status code
     err.message // human-readable explanation
   }
 }
 ```
+
+Calling any method without an API key throws `missing_api_key` (status 401)
+without sending a request.
 
 5xx responses are retried automatically (3 attempts, exponential backoff).
 
@@ -74,13 +80,6 @@ try {
 Honestly, for many cases you don't. The API is one HTTP call:
 
 ```bash
-# Keyless — plain text
-curl https://whatsmy.fyi/ip
-
-# Keyless — JSON (same response shape as api.ipify.org)
-curl "https://whatsmy.fyi/ip?format=json"
-
-# With a key — full geolocation
 curl https://whatsmy.fyi/api/v1/ip -H "Authorization: Bearer wmf_your_key"
 ```
 

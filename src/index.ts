@@ -47,9 +47,9 @@ export interface OrgResult {
 
 export interface WhatsMyFyiOptions {
   /**
-   * Your API key (`wmf_...`). Optional: without a key the client can still
-   * fetch the bare IP address via the keyless endpoint — geolocation fields
-   * require a free key from https://whatsmy.fyi/signup
+   * Your API key (`wmf_...`). Every lookup needs one: without a key, each
+   * method throws a `WhatsMyFyiError` with code `missing_api_key`.
+   * Get a free key at https://whatsmy.fyi/signup
    */
   apiKey?: string;
   baseUrl?: string;
@@ -73,11 +73,11 @@ export class WhatsMyFyiError extends Error {
 
 async function fetchWithRetry<T>(
   url: string,
-  apiKey: string | undefined,
+  apiKey: string,
   attempt = 1
 ): Promise<T> {
   const res = await fetch(url, {
-    headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
+    headers: { Authorization: `Bearer ${apiKey}` },
   });
 
   if (res.status >= 500 && attempt < MAX_RETRIES) {
@@ -117,7 +117,7 @@ class IpClient {
     if (!this.apiKey) {
       throw new WhatsMyFyiError(
         'missing_api_key',
-        'lookup() requires an API key. Get a free one at https://whatsmy.fyi/signup — or use address() which works without a key.',
+        'An API key is required. Get a free one at https://whatsmy.fyi/signup',
         401
       );
     }
@@ -125,17 +125,9 @@ class IpClient {
   }
 
   /**
-   * Just the public IP address. Works without an API key
-   * (uses the keyless endpoint, same response shape as ipify).
+   * Just the public IP address. Requires an API key.
    */
   async address(): Promise<string | null> {
-    if (!this.apiKey) {
-      const data = await fetchWithRetry<{ ip: string }>(
-        `${this.baseUrl}/ip?format=json`,
-        undefined
-      );
-      return data.ip ?? null;
-    }
     const data = await this.lookup();
     return data.ip ?? data.ipv6 ?? null;
   }

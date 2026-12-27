@@ -1,7 +1,7 @@
 {
   "name": "@whatsmyfyi/sdk",
-  "version": "0.2.0",
-  "description": "Official TypeScript SDK for the whatsmy.fyi IP API — get your public IP with zero config, add free geolocation with an API key.",
+  "version": "0.3.0",
+  "description": "Official TypeScript SDK for the whatsmy.fyi IP API: public IP address, geolocation, ASN and timezone with a free API key.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

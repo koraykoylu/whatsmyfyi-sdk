@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-28)
+
+- **Breaking:** keyless mode is removed. The keyless `https://whatsmy.fyi/ip`
+  endpoint has been retired, so `client.ip.address()` without an API key now
+  throws `WhatsMyFyiError` (`missing_api_key`, status 401), the same as
+  `lookup()`, `location()`, and `org()`.
+- **Upgrading:** get a free key (10,000 requests/day) at
+  [whatsmy.fyi/signup](https://whatsmy.fyi/signup) and pass it as
+  `new WhatsMyFyi({ apiKey: 'wmf_your_key' })`. Code that already passes a key
+  needs no changes.
+
 ## 0.2.0 — 2026-06-12
 
 - **New:** keyless mode — `new WhatsMyFyi()` without an API key now works;

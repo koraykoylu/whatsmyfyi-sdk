@@ -14,25 +14,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('keyless mode', () => {
-  it('address() works without an API key via /ip', async () => {
-    const spy = mockFetchOnce(200, { ip: '203.0.113.42' });
-    const client = new WhatsMyFyi();
-    expect(await client.ip.address()).toBe('203.0.113.42');
-    expect(spy).toHaveBeenCalledWith(
-      'https://whatsmy.fyi/ip?format=json',
-      expect.objectContaining({ headers: undefined })
-    );
-  });
-
-  it('lookup() without a key throws missing_api_key', async () => {
-    const client = new WhatsMyFyi();
-    await expect(client.ip.lookup()).rejects.toMatchObject({
-      name: 'WhatsMyFyiError',
-      code: 'missing_api_key',
-      status: 401,
-    });
-  });
+describe('without an API key', () => {
+  it.each(['lookup', 'address', 'location', 'org'] as const)(
+    '%s() throws missing_api_key and sends no request',
+    async (method) => {
+      const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('unexpected request'));
+      const client = new WhatsMyFyi();
+      await expect(client.ip[method]()).rejects.toMatchObject({
+        name: 'WhatsMyFyiError',
+        code: 'missing_api_key',
+        status: 401,
+      });
+      expect(spy).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('authenticated mode', () => {
@@ -45,6 +40,22 @@ describe('authenticated mode', () => {
       'https://whatsmy.fyi/api/v1/ip',
       expect.objectContaining({ headers: { Authorization: 'Bearer wmf_test' } })
     );
+  });
+
+  it('address() returns the IP from the authenticated endpoint', async () => {
+    const spy = mockFetchOnce(200, { status: 'success', ip: '203.0.113.42', ipv6: null });
+    const client = new WhatsMyFyi({ apiKey: 'wmf_test' });
+    expect(await client.ip.address()).toBe('203.0.113.42');
+    expect(spy).toHaveBeenCalledWith(
+      'https://whatsmy.fyi/api/v1/ip',
+      expect.objectContaining({ headers: { Authorization: 'Bearer wmf_test' } })
+    );
+  });
+
+  it('address() falls back to IPv6 when there is no IPv4', async () => {
+    mockFetchOnce(200, { status: 'success', ip: null, ipv6: '2001:db8::1' });
+    const client = new WhatsMyFyi({ apiKey: 'wmf_test' });
+    expect(await client.ip.address()).toBe('2001:db8::1');
   });
 
   it('location() maps fields', async () => {
@@ -87,9 +98,9 @@ describe('authenticated mode', () => {
 
 describe('options', () => {
   it('custom baseUrl is respected and trailing slash stripped', async () => {
-    const spy = mockFetchOnce(200, { ip: '5.6.7.8' });
-    const client = new WhatsMyFyi({ baseUrl: 'https://example.test/' });
+    const spy = mockFetchOnce(200, { status: 'success', ip: '5.6.7.8', ipv6: null });
+    const client = new WhatsMyFyi({ apiKey: 'wmf_test', baseUrl: 'https://example.test/' });
     await client.ip.address();
-    expect(spy).toHaveBeenCalledWith('https://example.test/ip?format=json', expect.anything());
+    expect(spy).toHaveBeenCalledWith('https://example.test/api/v1/ip', expect.anything());
   });
 });
