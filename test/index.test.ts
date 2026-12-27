@@ -61,12 +61,12 @@ describe('authenticated mode', () => {
   it('location() maps fields', async () => {
     mockFetchOnce(200, {
       status: 'success', ip: '1.2.3.4', ipv6: null,
-      city: 'Istanbul', country: 'TR', country_name: 'Turkey',
+      city: 'Istanbul', country: 'TR', country_name: 'Türkiye',
       latitude: 41.0, longitude: 28.9,
     });
     const client = new WhatsMyFyi({ apiKey: 'wmf_test' });
     expect(await client.ip.location()).toEqual({
-      city: 'Istanbul', country: 'Turkey', countryCode: 'TR', lat: 41.0, lng: 28.9,
+      city: 'Istanbul', country: 'Türkiye', countryCode: 'TR', lat: 41.0, lng: 28.9,
     });
   });
 
